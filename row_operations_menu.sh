@@ -62,11 +62,29 @@ insert_into_table(){
     read -r -p "Enter to go back"
 }
 
+
 select_from(){
     clear
-    echo select from $TABLE
-    read -p "Enter to go back"
-    table_operations_menu
+    echo "Select from $TABLE"
+
+    display_table
+
+    echo "Choose a column to search by"
+
+    IFS=';' read -ra header < "$TABLE"
+    local -a data=("${header[@]:1}")
+
+    select choice in "${data[@]}"
+    do
+        if [[ -n "$choice" ]]; then
+            choose_operations_for_select "$REPLY"
+            break
+        else
+            echo "Invalid choice. Try again."
+        fi
+    done
+
+    read -r -p "Enter to go back"
 }
 delete_row(){
     clear
@@ -99,6 +117,54 @@ update_row(){
 
 #helpers i made eyad not ai (not all comments are AI me eyad made themmmmmmm
 
+choose_operations_for_select(){
+
+    local column="$1"
+
+    select choice in "==" "!=" ">" "<" ">=" "<="
+    do
+        case $REPLY in
+            1|2|3|4|5|6)
+
+                read -r -p "Enter value to search for: " val
+                clear
+                awk -F';' -v col="$column" -v val="$val" \
+                    -v op="$choice" '
+
+                BEGIN { OFS=";" }
+
+                NR == 1 {
+                    print
+                    next
+                }
+
+                {
+                    matched = 0
+
+                    if (op == "==") matched = ($col == val)
+                    if (op == "!=") matched = ($col != val)
+                    if (op == ">")  matched = ($col > val)
+                    if (op == "<")  matched = ($col < val)
+                    if (op == ">=") matched = ($col >= val)
+                    if (op == "<=") matched = ($col <= val)
+
+                    if (matched) {
+                        print
+                    }
+                }
+
+                ' "$TABLE"
+                echo "========================================"
+                echo "Select completed."
+                break
+                ;;
+
+            *)
+                echo "Choose between 1 & 6"
+                ;;
+        esac
+    done
+}
 
 choose_operations(){
 
