@@ -1,7 +1,8 @@
 #!/bin/bash
+#Starts at ./
+#continues at ./DBs
 db_menu()
 {
-    clear
     select item in "Create Database" "List Database" "Connect to Database" "Drop Database"; do
         case "$REPLY" in
             1)
@@ -25,6 +26,7 @@ db_menu()
 create_database()
 {
     clear
+    local NAME
     read -p "DB Name: " NAME
     if [[ -z "$NAME" ]] || ! mkdir "$NAME" 2> /dev/null; then
         echo "already exists or empty input"
@@ -32,36 +34,52 @@ create_database()
         echo "DB Created"
     fi
     read -p "Enter key to go back"
-    db_menu
+    clear
 }
 list_database()
 {
     clear
     ls
     read -p "Enter key to go back"
-    db_menu
+    clear
 }
 connect_database()
 {
     clear
     ls
+    local DB
     read -p "Choose a DB: " DB
     if [[ -n "$DB" && -d "$DB" ]]; then
-        ./../tables.sh "$DB"
+        ./../tables.sh "$DB" #calls at DBs
     else
         echo "Not a DB"
         read -p "Enter key to go back"
     fi
-    db_menu
+    clear
 }
 drop_database()
 {
     clear
-    echo "drop_database"
+    ls
+    local DB
+    read -p "Choose a DB: " DB
+    if [[ -n "$DB" && -d "$DB" ]]; then
+        #Delete DB
+        local SURE
+        read -p "Deleting $DB, are you sure?(y/n)" SURE
+        if [[ "${SURE,,}" == "y" ]]; then
+            rm -rf $DB
+            echo "$DB deleted successfully"
+        else
+            echo Not deleted
+        fi
+    else
+        echo "Not a DB"
+    fi
     read -p "Enter key to go back"
-    db_menu
+    clear
 }
-
+clear
 mkdir -p DBs
 cd DBs
 PS3="Choose an option: "

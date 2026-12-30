@@ -35,11 +35,11 @@ The Bonus:
 
 
 Yaya
-- drop db
-- connect to db
-- Create Table 
-- List Tables
-- Drop Table
+- drop db /Done
+- connect to db /Done
+- Create Table /Done
+- List Tables /Done
+- Drop Table /Done
 
 
 Eyad

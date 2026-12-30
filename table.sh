@@ -1,9 +1,10 @@
 #!/bin/bash
+#Starts at DBs/$DB
+#Continues at DBS/$DB
 TABLE=$1
 table_menu()
 {
-    clear
-    select item in "Insert Rows" "Select Rows" "Delete Rows" "Update Row"; do
+    select item in "Insert Rows" "Select Rows" "Delete Rows" "Update Row" "Back"; do
         case "$REPLY" in
             1)
                 insert
@@ -17,9 +18,14 @@ table_menu()
             4)
                 update
                 ;;
+            5)
+                clear
+                cd ..
+                ./../tables.sh #Calls from DB
+                ;;
             *)
                 clear
-                echo "Choose between 1 & 4"
+                echo "Choose between 1 & 5"
                 ;;
         esac
     done
@@ -28,26 +34,26 @@ insert(){
     clear
     echo insert to "$TABLE"
     read -p "Enter to go back"
-    table_menu
+    clear
 }
 select_from(){
     clear
     echo select from $TABLE
     read -p "Enter to go back"
-    table_menu
+    clear
 }
 delete(){
     clear
     echo delete from $TABLE
     read -p "Enter to go back"
-    table_menu
+    clear
 }
 update(){
     clear
     echo update in $TABLE
     read -p "Enter to go back"
-    table_menu
+    clear
 }
-
+clear
 PS3="Choose an option: "
 table_menu
