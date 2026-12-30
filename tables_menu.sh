@@ -20,7 +20,7 @@ tables_menu()
             5)
                 clear
                 cd ../.. #Goes to home
-                ./db.sh
+                ./start.sh
                 ;;
             *)
                 clear

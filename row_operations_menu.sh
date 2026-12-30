@@ -23,7 +23,9 @@ table_operations_menu()
                 ;;
             *)
                 clear
-                echo "Choose between 1 & 4"
+                echo "Choose between 1 & 5"
+                read -p "Enter to go back"
+                clear
                 ;;
         esac
     done
@@ -64,6 +66,7 @@ insert_into_table(){
     echo "$row" >> "$data"
     echo "Row inserted."
     read -r -p "Enter to go back"
+    clear
 }
 
 
@@ -89,12 +92,13 @@ select_from(){
     done
 
     read -r -p "Enter to go back"
+    clear
 }
 delete_row(){
     clear
     echo delete from $TABLE
     read -p "Enter to go back"
-    table_operations_menu
+    clear
 }
 update_row(){
 
@@ -115,6 +119,7 @@ update_row(){
     done
 
     read -r -p "Enter to go back"
+    clear
 }
 
 
@@ -317,6 +322,5 @@ display_table(){
 
     echo $row
 }
-
 PS3="Choose an option: "
 table_operations_menu
