@@ -22,7 +22,7 @@ tables_menu()
                 if ls | grep -v '\.m$' 2> /dev/null; then
                     read -p "Choose a Table to work on: " CHOSEN_TABLE
                     if [[ -n "$CHOSEN_TABLE" && -f "$CHOSEN_TABLE" && "$CHOSEN_TABLE" != *.m ]]; then
-                        ./../../table.sh "$CHOSEN_TABLE"
+                        ./../../row_operations_menu.sh "$CHOSEN_TABLE"
                     else
                         echo "Not a table"
                         read -p "Enter to go back"

@@ -47,7 +47,7 @@ connect_database()
     ls
     read -p "Choose a DB: " DB
     if [[ -n "$DB" && -d "$DB" ]]; then
-        ./../tables.sh "$DB"
+        ./../tables_menu.sh "$DB"
     else
         echo "Not a DB"
         read -p "Enter key to go back"
