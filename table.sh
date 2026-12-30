@@ -20,8 +20,7 @@ table_menu()
                 ;;
             5)
                 clear
-                cd ..
-                ./../tables.sh #Calls from DB
+                ./../../tables.sh #Calls from DB
                 ;;
             *)
                 clear

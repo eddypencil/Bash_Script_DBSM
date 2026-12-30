@@ -50,7 +50,8 @@ connect_database()
     local DB
     read -p "Choose a DB: " DB
     if [[ -n "$DB" && -d "$DB" ]]; then
-        ./../tables.sh "$DB" #calls at DBs
+        cd $DB
+        ./../../tables.sh #calls at DBs
     else
         echo "Not a DB"
         read -p "Enter key to go back"

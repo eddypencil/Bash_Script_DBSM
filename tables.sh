@@ -1,7 +1,6 @@
 #!/bin/bash
-#Starts in DBs
+#Starts in DBs/DB
 #continues at DBs/DB
-DB=$1
 tables_menu()
 {
     select item in "Create Table" "List Tables" "Drop Table" "Choose Table" "Back"; do
@@ -20,9 +19,7 @@ tables_menu()
                 ;;
             5)
                 clear
-                #cd ../.. #Goes to home
-                pwd 
-                read
+                cd ../.. #Goes to home
                 ./db.sh
                 ;;
             *)
@@ -136,6 +133,5 @@ choose_table()
     clear
 }
 clear
-cd ${DB}
 PS3="Choose an option: "
 tables_menu
