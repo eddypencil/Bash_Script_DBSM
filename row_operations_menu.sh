@@ -121,12 +121,33 @@ choose_operations_for_select(){
 
     local column="$1"
 
-    select choice in "==" "!=" ">" "<" ">=" "<="
-    do
-        case $REPLY in
-            1|2|3|4|5|6)
+    local meta="${TABLE}.m"
+    IFS=';' read -ra meta_fields < "$meta"
+    local -a types=("${meta_fields[@]:2}")
+    local type="${types[$((column - 1))]}"
 
-                read -r -p "Enter value to search for: " val
+    local -a ops
+    if [[ "$type" == "Digit" ]]; then
+        ops=("==" "!=" ">" "<" ">=" "<=")
+    else
+        ops=("==" "!=")
+    fi
+
+    select choice in "${ops[@]}"
+    do
+        case "$choice" in
+            "=="|"!="|">"|"<"|">="|"<=")
+
+                while true; do
+                    read -r -p "Enter value to search for: " val
+                    if [[ "$type" == "Digit" ]]; then
+                        [[ "$val" =~ ^[0-9]+$ ]] && break
+                        echo "Value must be digits."
+                    else
+                        [[ -n "$val" && ! "$val" =~ ^[0-9]+$ ]] && break
+                        echo "Value must be a non-numeric string."
+                    fi
+                done
                 clear
                 awk -F';' -v col="$column" -v val="$val" \
                     -v op="$choice" '
@@ -160,7 +181,7 @@ choose_operations_for_select(){
                 ;;
 
             *)
-                echo "Choose between 1 & 6"
+                echo "Choose between 1 & ${#ops[@]}"
                 ;;
         esac
     done
@@ -170,12 +191,33 @@ choose_operations(){
 
     local column="$1"
 
-    select choice in "==" "!=" ">" "<" ">=" "<="
-    do
-        case $REPLY in
-            1|2|3|4|5|6)
+    local meta="${TABLE}.m"
+    IFS=';' read -ra meta_fields < "$meta"
+    local -a types=("${meta_fields[@]:2}")
+    local type="${types[$((column - 1))]}"
 
-                read -r -p "Enter value to search for: " val
+    local -a ops
+    if [[ "$type" == "Digit" ]]; then
+        ops=("==" "!=" ">" "<" ">=" "<=")
+    else
+        ops=("==" "!=")
+    fi
+
+    select choice in "${ops[@]}"
+    do
+        case "$choice" in
+            "=="|"!="|">"|"<"|">="|"<=")
+
+                while true; do
+                    read -r -p "Enter value to search for: " val
+                    if [[ "$type" == "Digit" ]]; then
+                        [[ "$val" =~ ^[0-9]+$ ]] && break
+                        echo "Value must be digits."
+                    else
+                        [[ -n "$val" && ! "$val" =~ ^[0-9]+$ ]] && break
+                        echo "Value must be a non-numeric string."
+                    fi
+                done
 
                 IFS=';' read -r colNum newVal < <(choose_column_to_update)
 
@@ -208,7 +250,7 @@ choose_operations(){
                 ;;
 
             *)
-                echo "Choose between 1 & 6"
+                echo "Choose between 1 & ${#ops[@]}"
                 ;;
         esac
     done
