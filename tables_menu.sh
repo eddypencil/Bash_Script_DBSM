@@ -42,7 +42,6 @@ create_table()
         local TYPES=""
         local COUNT=0
         while true; do
-            # get columns
             clear
             echo "Column number $(( COUNT + 1 ))"
             read -p "Name (leave empty to finish): " N
@@ -67,7 +66,7 @@ create_table()
                 else
                     read -p "Choose between d or s. (Enter to continue)"
                 fi
-            else # empty
+            else
                 break
             fi
         done

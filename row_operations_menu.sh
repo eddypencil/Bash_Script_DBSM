@@ -63,8 +63,16 @@ insert_into_table(){
         row+="$value"
     done
 
-    echo "$row" >> "$data"
-    echo "Row inserted."
+    local pk_val="${row%%;*}"
+    if awk -F';' -v pk="$pk_val" '
+        NR > 1 && ($1 "") == (pk "") { found = 1 }
+        END { exit !found }
+    ' "$data"; then
+        echo "Primary key '$pk_val' already exists. Row not inserted."
+    else
+        echo "$row" >> "$data"
+        echo "Row inserted."
+    fi
     read -r -p "Enter to go back"
     clear
 }
@@ -84,20 +92,108 @@ select_from(){
     select choice in "${data[@]}"
     do
         if [[ -n "$choice" ]]; then
-            choose_operations_for_select "$REPLY"
+            choose_condition "$REPLY"
             break
         else
             echo "Invalid choice. Try again."
         fi
     done
 
+    clear
+    awk -F';' -v col="$COND_COL" -v val="$COND_VAL" -v op="$COND_OP" '
+    BEGIN { OFS=";" }
+    NR == 1 { print; next }
+    {
+        matched = 0
+        if (op == "==") matched = ($col == val)
+        if (op == "!=") matched = ($col != val)
+        if (op == ">")  matched = ($col > val)
+        if (op == "<")  matched = ($col < val)
+        if (op == ">=") matched = ($col >= val)
+        if (op == "<=") matched = ($col <= val)
+        if (matched) print
+    }
+    ' "$TABLE"
+    echo "========================================"
+    echo "Select completed."
+
     read -r -p "Enter to go back"
     clear
 }
 delete_row(){
     clear
-    echo delete from $TABLE
-    read -p "Enter to go back"
+    echo "Delete from $TABLE"
+
+    display_table
+    echo "Choose a column to search by"
+
+    IFS=';' read -ra header < "$TABLE"
+    local -a data=("${header[@]:1}")
+
+    select choice in "${data[@]}"
+    do
+        if [[ -n "$choice" ]]; then
+            choose_condition "$REPLY"
+            break
+        else
+            echo "Invalid choice. Try again."
+        fi
+    done
+
+    local matched_rows
+    matched_rows=$(awk -F';' -v col="$COND_COL" -v val="$COND_VAL" -v op="$COND_OP" '
+    NR == 1 { next }
+    {
+        matched = 0
+        if (op == "==") matched = ($col == val)
+        if (op == "!=") matched = ($col != val)
+        if (op == ">")  matched = ($col > val)
+        if (op == "<")  matched = ($col < val)
+        if (op == ">=") matched = ($col >= val)
+        if (op == "<=") matched = ($col <= val)
+        if (matched) print
+    }
+    ' "$TABLE")
+
+    if [[ -z "$matched_rows" ]]; then
+        echo "No matching rows."
+        read -r -p "Enter to go back"
+        clear
+        return
+    fi
+
+    local matches
+    matches=$(printf '%s\n' "$matched_rows" | wc -l)
+
+    echo "Matching rows:"
+    printf '%s\n' "$matched_rows"
+
+    local SURE
+    read -r -p "Delete $matches row(s)? (y/n): " SURE
+    if [[ "${SURE,,}" == "y" ]]; then
+        if awk -F';' -v col="$COND_COL" -v val="$COND_VAL" -v op="$COND_OP" '
+            BEGIN { OFS=";" }
+            NR == 1 { print; next }
+            {
+                matched = 0
+                if (op == "==") matched = ($col == val)
+                if (op == "!=") matched = ($col != val)
+                if (op == ">")  matched = ($col > val)
+                if (op == "<")  matched = ($col < val)
+                if (op == ">=") matched = ($col >= val)
+                if (op == "<=") matched = ($col <= val)
+                if (matched) next
+                print
+            }
+        ' "$TABLE" > "${TABLE}.tmp" && mv "${TABLE}.tmp" "$TABLE"; then
+            echo "Deleted $matches row(s)."
+        else
+            echo "Delete failed."
+        fi
+    else
+        echo "Not deleted"
+    fi
+    read -r -p "Enter to go back"
     clear
 }
 update_row(){
@@ -124,9 +220,7 @@ update_row(){
 
 
 
-#helpers i made eyad not ai (not all comments are AI me eyad made themmmmmmm
-
-choose_operations_for_select(){
+choose_condition(){
 
     local column="$1"
 
@@ -157,36 +251,11 @@ choose_operations_for_select(){
                         echo "Value must be a non-numeric string."
                     fi
                 done
-                clear
-                awk -F';' -v col="$column" -v val="$val" \
-                    -v op="$choice" '
 
-                BEGIN { OFS=";" }
-
-                NR == 1 {
-                    print
-                    next
-                }
-
-                {
-                    matched = 0
-
-                    if (op == "==") matched = ($col == val)
-                    if (op == "!=") matched = ($col != val)
-                    if (op == ">")  matched = ($col > val)
-                    if (op == "<")  matched = ($col < val)
-                    if (op == ">=") matched = ($col >= val)
-                    if (op == "<=") matched = ($col <= val)
-
-                    if (matched) {
-                        print
-                    }
-                }
-
-                ' "$TABLE"
-                echo "========================================"
-                echo "Select completed."
-                break
+                COND_COL="$column"
+                COND_OP="$choice"
+                COND_VAL="$val"
+                return
                 ;;
 
             *)
@@ -200,69 +269,34 @@ choose_operations(){
 
     local column="$1"
 
-    local meta="${TABLE}.m"
-    IFS=';' read -ra meta_fields < "$meta"
-    local -a types=("${meta_fields[@]:2}")
-    local type="${types[$((column - 1))]}"
+    choose_condition "$column"
+    choose_column_to_update
 
-    local -a ops
-    if [[ "$type" == "Digit" ]]; then
-        ops=("==" "!=" ">" "<" ">=" "<=")
-    else
-        ops=("==" "!=")
-    fi
+    awk -F';' -v col="$COND_COL" -v val="$COND_VAL" \
+        -v updateCol="$UPDATE_COL" -v newVal="$UPDATE_VAL" \
+        -v op="$COND_OP" '
+    BEGIN { OFS=";" }
 
-    select choice in "${ops[@]}"
-    do
-        case "$choice" in
-            "=="|"!="|">"|"<"|">="|"<=")
+    NR == 1 { print; next }
 
-                while true; do
-                    read -r -p "Enter value to search for: " val
-                    if [[ "$type" == "Digit" ]]; then
-                        [[ "$val" =~ ^[0-9]+$ ]] && break
-                        echo "Value must be digits."
-                    else
-                        [[ -n "$val" && ! "$val" =~ ^[0-9]+$ ]] && break
-                        echo "Value must be a non-numeric string."
-                    fi
-                done
+    {
+        matched = 0
 
-                IFS=';' read -r colNum newVal < <(choose_column_to_update)
+        if (op == "==") matched = ($col == val)
+        if (op == "!=") matched = ($col != val)
+        if (op == ">")  matched = ($col > val)
+        if (op == "<")  matched = ($col < val)
+        if (op == ">=") matched = ($col >= val)
+        if (op == "<=") matched = ($col <= val)
 
-                awk -F';' -v col="$column" -v val="$val" \
-                    -v updateCol="$colNum" -v newVal="$newVal" \
-                    -v op="$choice" '
-                BEGIN { OFS=";" }
+        if (matched)
+            $updateCol = newVal
 
-                NR == 1 { print; next }
+        print
+    }
+    ' "$TABLE" > "${TABLE}.tmp" && mv "${TABLE}.tmp" "$TABLE"
 
-                {
-                    matched = 0
-
-                    if (op == "==") matched = ($col == val)
-                    if (op == "!=") matched = ($col != val)
-                    if (op == ">")  matched = ($col > val)
-                    if (op == "<")  matched = ($col < val)
-                    if (op == ">=") matched = ($col >= val)
-                    if (op == "<=") matched = ($col <= val)
-
-                    if (matched)
-                        $updateCol = newVal
-
-                    print
-                }
-                ' "$TABLE" > "${TABLE}.tmp" && mv "${TABLE}.tmp" "$TABLE"
-
-                echo "Update completed."
-                break
-                ;;
-
-            *)
-                echo "Choose between 1 & ${#ops[@]}"
-                ;;
-        esac
-    done
+    echo "Update completed."
 }
 choose_column_to_update(){
 
@@ -272,29 +306,35 @@ choose_column_to_update(){
     IFS=';' read -ra meta_fields < "$meta"
     local -a types=("${meta_fields[@]:2}")
 
-    echo "Choose a column to update" >&2
+    echo "Choose a column to update"
 
     select choice in "${data[@]}"
     do
         if [[ -n "$choice" ]]; then
             local colNum="$REPLY"
+            if [[ "$colNum" == "1" ]]; then
+                echo "Primary key column cannot be updated. Choose another column."
+                continue
+            fi
             local type="${types[$((REPLY - 1))]}"
+            local newVal
 
             while true; do
                 read -r -p "Enter new value for $choice {$type}: " newVal
                 if [[ "$type" == "Digit" ]]; then
                     [[ "$newVal" =~ ^[0-9]+$ ]] && break
-                    echo "Value must be digits." >&2
+                    echo "Value must be digits."
                 else
                     [[ -n "$newVal" && ! "$newVal" =~ ^[0-9]+$ ]] && break
-                    echo "Value must be a non-numeric string." >&2
+                    echo "Value must be a non-numeric string."
                 fi
             done
 
-            echo "$colNum;$newVal"
-            break
+            UPDATE_COL="$colNum"
+            UPDATE_VAL="$newVal"
+            return
         else
-            echo "Invalid choice. Try again." >&2
+            echo "Invalid choice. Try again."
         fi
     done
 }

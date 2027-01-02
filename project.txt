@@ -43,9 +43,10 @@ Yaya
 
 
 Eyad
-- Insert into Table
-- Select From Table
-- Update Row
-- Delete From Table
+- Insert into Table/Done
+- Select From Table/Done
+- Update Row /Done
+- Delete From Table / Done
+-primary Key /DONE
 
 Deadline 30th
